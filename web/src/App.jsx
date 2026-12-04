@@ -5,6 +5,7 @@ import { Spinner } from './components/ui.jsx';
 import { DonorLayout, AdminLayout, PublicLayout } from './components/Layout.jsx';
 const CampaignManager = lazy(() => import('./components/CampaignManager.jsx'));
 import { homeFor } from './constants.js';
+import SplashScreen from './components/anim/SplashScreen.jsx';
 
 // Pages publiques
 const Home = lazy(() => import('./pages/Home.jsx'));
@@ -69,6 +70,8 @@ export default function App() {
   if (loading) return <Spinner />;
 
   return (
+    <>
+    <SplashScreen />
     <Suspense fallback={<Spinner />}>
     <Routes>
       {/* Site public */}
@@ -137,5 +140,6 @@ export default function App() {
       <Route path="*" element={user ? <Navigate to={homeFor(user.role)} replace /> : <Navigate to="/" replace />} />
     </Routes>
     </Suspense>
+    </>
   );
 }

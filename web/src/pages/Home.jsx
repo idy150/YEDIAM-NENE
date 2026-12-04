@@ -7,6 +7,8 @@ import {
 import { api } from '../api.js';
 import { fmtNumber, fmtMoney } from '../components/ui.jsx';
 import CampaignCard from '../components/CampaignCard.jsx';
+import TransfusionScene from '../components/anim/TransfusionScene.jsx';
+import { Reveal, CountUp } from '../components/anim/Reveal.jsx';
 
 const roles = [
   { icon: <HeartHandshake size={22} />, bg: 'var(--red)', title: 'Donneur', text: 'Inscription en 1 minute, groupe sanguin, disponibilité, alertes d’urgence et historique de vos dons.', to: '/inscription', cta: 'Devenir donneur' },
@@ -93,24 +95,27 @@ export default function Home() {
       {/* CHIFFRES */}
       <section className="container">
         <div className="kpi-band">
-          <div><div className="v">{stats ? fmtNumber(stats.donors) : '—'}</div><div className="l">donneurs inscrits</div></div>
-          <div><div className="v">{stats ? fmtNumber(stats.hospitals) : '—'}</div><div className="l">hôpitaux connectés</div></div>
-          <div><div className="v text-red">{stats ? fmtNumber(stats.covered) : '—'}</div><div className="l">besoins couverts</div></div>
-          <div><div className="v">{stats ? fmtMoney(stats.collected) : '—'}</div><div className="l">collectés pour la logistique</div></div>
+          <div><div className="v"><CountUp value={stats?.donors} format={fmtNumber} /></div><div className="l">donneurs inscrits</div></div>
+          <div><div className="v"><CountUp value={stats?.hospitals} format={fmtNumber} /></div><div className="l">hôpitaux connectés</div></div>
+          <div><div className="v text-red"><CountUp value={stats?.covered} format={fmtNumber} /></div><div className="l">besoins couverts</div></div>
+          <div><div className="v"><CountUp value={stats?.collected} format={fmtMoney} /></div><div className="l">collectés pour la logistique</div></div>
         </div>
       </section>
 
       {/* WORKFLOW */}
       <section className="section">
         <div className="container">
-          <div className="section-head">
-            <span className="eyebrow">Comment ça marche</span>
-            <h2>De l’alerte au don, en quelques minutes.</h2>
-            <p>Chaque demande suit le même parcours, visible par l’hôpital et la famille, jusqu’à la clôture.</p>
+          <div className="split" style={{ marginBottom: 30 }}>
+            <Reveal className="section-head" style={{ marginBottom: 0 }}>
+              <span className="eyebrow">Comment ça marche</span>
+              <h2>De l’alerte au don, en quelques minutes.</h2>
+              <p>Chaque demande suit le même parcours, visible par l’hôpital et la famille, jusqu’à la clôture. Un donneur, une poche, et un cœur qui repart.</p>
+            </Reveal>
+            <Reveal delay={120} className="tx-card"><TransfusionScene /></Reveal>
           </div>
           <div className="steps six">
-            {workflow.map((s) => (
-              <div className="step" key={s.t}><h4>{s.t}</h4><p>{s.d}</p></div>
+            {workflow.map((s, i) => (
+              <Reveal className="step" key={s.t} delay={i * 80}><h4>{s.t}</h4><p>{s.d}</p></Reveal>
             ))}
           </div>
         </div>
@@ -119,18 +124,20 @@ export default function Home() {
       {/* ROLES */}
       <section className="section" style={{ paddingTop: 0 }}>
         <div className="container">
-          <div className="section-head">
+          <Reveal className="section-head">
             <span className="eyebrow">Pour chacun</span>
             <h2>Un espace pensé pour chaque acteur.</h2>
-          </div>
+          </Reveal>
           <div className="roles">
-            {roles.map((r) => (
-              <Link to={r.to} className="role-card" key={r.title}>
+            {roles.map((r, i) => (
+              <Reveal key={r.title} delay={(i % 3) * 90} style={{ display: 'grid' }}>
+              <Link to={r.to} className="role-card">
                 <span className="ico" style={{ background: r.bg }}>{r.icon}</span>
                 <h3>{r.title}</h3>
                 <p>{r.text}</p>
                 <span className="go">{r.cta} <ArrowRight size={15} /></span>
               </Link>
+              </Reveal>
             ))}
           </div>
         </div>
@@ -148,7 +155,7 @@ export default function Home() {
               <Link to="/campagnes" className="btn btn-outline btn-auto">Toutes les campagnes <ArrowRight size={16} /></Link>
             </div>
             <div className="campaign-grid">
-              {campaigns.map((c) => <CampaignCard key={c.id} c={c} />)}
+              {campaigns.map((c, i) => <Reveal key={c.id} delay={i * 100} style={{ display: 'grid' }}><CampaignCard c={c} /></Reveal>)}
             </div>
           </div>
         </section>
@@ -200,7 +207,7 @@ export default function Home() {
       {/* CTA */}
       <section className="section">
         <div className="container">
-          <div className="cta-band">
+          <Reveal className="cta-band">
             <div>
               <h3>Chaque minute compte.</h3>
               <p style={{ opacity: 0.9, marginTop: 6 }}><Clock size={15} style={{ verticalAlign: -2 }} /> Inscrivez-vous maintenant : vous serez alerté seulement quand un patient compatible a besoin de vous, <MapPin size={15} style={{ verticalAlign: -2 }} /> près de chez vous.</p>
@@ -209,7 +216,7 @@ export default function Home() {
               <Link to="/inscription" className="btn btn-black btn-lg">Devenir donneur</Link>
               <Link to="/suivi" className="btn btn-light btn-lg">Suivre une demande</Link>
             </div>
-          </div>
+          </Reveal>
         </div>
       </section>
     </>

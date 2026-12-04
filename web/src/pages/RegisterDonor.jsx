@@ -1,3 +1,4 @@
+import TransfusionScene from '../components/anim/TransfusionScene.jsx';
 import AuthShell from '../components/AuthShell.jsx';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -43,6 +44,7 @@ export default function RegisterDonor() {
       lead="Inscription en une minute. Vous ne serez alerté que lorsqu’un patient compatible a besoin de vous, près de chez vous."
       points={["Gratuit et bénévole, toujours", "Vous choisissez quand vous êtes disponible", "Rappel automatique du délai entre deux dons", "Transport remboursable par le fonds solidaire"]}
       tone="red"
+      visual={<TransfusionScene dark />}
     >
 
       <form className="card" onSubmit={submit}>

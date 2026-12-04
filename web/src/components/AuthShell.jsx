@@ -2,7 +2,7 @@ import { CheckCircle2 } from 'lucide-react';
 
 // Mise en page des formulaires publics : panneau de marque à gauche (desktop),
 // formulaire à droite. Sur mobile, un en-tête compact au-dessus du formulaire.
-export default function AuthShell({ eyebrow, title, lead, points = [], tone = 'dark', children }) {
+export default function AuthShell({ eyebrow, title, lead, points = [], tone = 'dark', visual, children }) {
   return (
     <div className="container auth-shell">
       <aside className={`auth-side ${tone}`}>
@@ -16,6 +16,7 @@ export default function AuthShell({ eyebrow, title, lead, points = [], tone = 'd
             ))}
           </ul>
         )}
+        {visual && <div className="auth-visual">{visual}</div>}
       </aside>
       <div className="auth-main">{children}</div>
     </div>

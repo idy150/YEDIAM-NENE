@@ -584,3 +584,105 @@ tbody tr:hover td { background: #fcfbf9; }
 .badge-tile.earned { border-style: solid; border-color: transparent; background: var(--gold-soft); color: #7a5b12; }
 .badge-tile.earned .bt-ico { background: linear-gradient(145deg, var(--gold), #a77b16); color: #fff; }
 .badge-tile.earned b { color: var(--ink); }
+
+/* ============================================================
+   Animations — écran d'ouverture, transfusion, apparitions
+   ============================================================ */
+
+/* ---------- Écran d'ouverture ---------- */
+.splash {
+  position: fixed; inset: 0; z-index: 100; background: radial-gradient(ellipse at 50% 35%, #2a0b10 0%, #12131a 62%);
+  display: grid; place-items: center; overflow: hidden; color: #fff;
+  animation: splashIn 0.35s ease both;
+}
+.splash.leaving { animation: splashOut 0.6s var(--ease) forwards; }
+@keyframes splashIn { from { opacity: 0; } }
+@keyframes splashOut { to { opacity: 0; transform: scale(1.04); visibility: hidden; } }
+.splash-glow { position: absolute; width: 520px; height: 520px; border-radius: 50%; background: radial-gradient(circle, rgba(215,38,46,0.35), transparent 65%); filter: blur(10px); animation: glowBreath 3s ease-in-out infinite; }
+@keyframes glowBreath { 50% { transform: scale(1.12); opacity: 0.75; } }
+
+.splash-stage { position: absolute; inset: 0; display: grid; place-items: center; padding-bottom: 120px; transition: opacity 0.5s var(--ease), transform 0.5s var(--ease); }
+.splash-stage.hide { opacity: 0; transform: scale(0.94); pointer-events: none; }
+.splash-stage.show { opacity: 1; transform: none; }
+.bag-scene { width: min(46vw, 210px); height: auto; overflow: visible; }
+.splash-tx { width: min(88vw, 520px); height: auto; }
+
+.fall-drop { transform-box: fill-box; transform-origin: center; animation: dropFall 0.75s cubic-bezier(0.55, 0, 0.85, 0.35) 0.25s both; }
+@keyframes dropFall {
+  0% { transform: translateY(-60px) scaleY(1); opacity: 0; }
+  15% { opacity: 1; }
+  85% { transform: translateY(58px) scaleY(1.15); opacity: 1; }
+  100% { transform: translateY(66px) scale(1.3, 0.4); opacity: 0; }
+}
+.splash-ring { transform-box: fill-box; transform-origin: center; opacity: 0; animation: ring 0.7s ease-out 0.95s both; }
+@keyframes ring { 0% { opacity: 0.9; transform: scale(0.3); } 100% { opacity: 0; transform: scale(3.2); } }
+.bag-fill { transform: translateY(240px); animation: bagFill 1.35s var(--ease) 0.95s forwards; }
+@keyframes bagFill { to { transform: translateY(104px); } }
+.bag-wave { animation: wave 1.1s linear infinite; }
+@keyframes wave { to { transform: translateX(-40px); } }
+.bag-label { opacity: 0; transform-box: fill-box; transform-origin: center; animation: pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) 1.7s forwards; }
+@keyframes pop { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
+
+.splash-text { position: absolute; bottom: 14%; text-align: center; }
+.splash-brand { font-weight: 900; letter-spacing: 0.22em; font-size: 15px; color: #fff; animation: rise 0.6s var(--ease) 0.2s both; }
+.splash-tag { position: relative; height: 34px; margin-top: 8px; min-width: 280px; }
+.splash-tag span { position: absolute; inset: 0; font-size: clamp(22px, 5vw, 28px); font-weight: 800; letter-spacing: -0.02em; opacity: 0; transform: translateY(10px); transition: opacity 0.5s var(--ease), transform 0.5s var(--ease); }
+.splash-tag span.on { opacity: 1; transform: none; }
+.splash-tag span:last-child { color: #ff6b70; }
+.splash-skip { position: absolute; top: max(18px, env(safe-area-inset-top)); right: 18px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.18); color: #fff; padding: 8px 14px; border-radius: 999px; font-weight: 700; font-size: 13px; }
+.splash-skip:hover { background: rgba(255,255,255,0.2); }
+
+/* ---------- Scène de transfusion ---------- */
+.tx-scene { display: block; width: 100%; height: auto; overflow: visible; }
+.tx-donor { animation: txIn 0.6s var(--ease) both; }
+.tx-patient { animation: txIn 0.6s var(--ease) 0.15s both, patientWake 1.2s ease 1.6s both; }
+@keyframes txIn { from { opacity: 0; transform: translateY(10px); } }
+@keyframes patientWake { from { opacity: 0.55; } to { opacity: 1; } }
+.tx-badge { transform-box: fill-box; transform-origin: center; animation: beat 1.2s ease-in-out infinite; }
+.tx-flow { stroke-dasharray: 100; stroke-dashoffset: 100; animation: draw 1s var(--ease) 0.5s forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.tx-drop { offset-rotate: 0deg; offset-distance: 0%; opacity: 0; animation: travel 1.35s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+@keyframes travel { 0% { offset-distance: 0%; opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { offset-distance: 100%; opacity: 0; } }
+.tx-heart { transform-box: fill-box; transform-origin: center; filter: grayscale(1); opacity: 0.45; animation: heartWake 0.6s ease 1.9s forwards, beat 1s ease-in-out 2.5s infinite; }
+@keyframes heartWake { to { filter: none; opacity: 1; } }
+@keyframes beat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.22); } 30% { transform: scale(0.96); } 45% { transform: scale(1.12); } }
+.tx-heart-glow { opacity: 0; transform-box: fill-box; transform-origin: center; animation: glowOn 0.8s ease 2s forwards, glowPulse 1s ease-in-out 2.8s infinite; }
+@keyframes glowOn { to { opacity: 1; } }
+@keyframes glowPulse { 50% { transform: scale(1.25); opacity: 0.6; } }
+.tx-ecg { stroke-dasharray: 100; stroke-dashoffset: 100; animation: ecg 1.6s linear 2.1s infinite; }
+@keyframes ecg { 0% { stroke-dashoffset: 100; opacity: 1; } 70% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+
+/* ---------- Apparitions au défilement ---------- */
+.reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.7s var(--ease), transform 0.7s var(--ease); transition-delay: var(--d, 0ms); }
+.reveal.in { opacity: 1; transform: none; }
+
+/* ---------- Touches vivantes ---------- */
+.brand-drop svg { transition: transform 0.3s var(--ease); }
+.brand:hover .brand-drop svg { animation: beat 1s ease-in-out infinite; }
+.hero-title em { background: linear-gradient(90deg, var(--red), #ff5a5f, var(--red)); background-size: 200% auto; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shine 4s linear infinite; }
+@keyframes shine { to { background-position: 200% center; } }
+.landing-hero .hero-grid > div:first-child > * { animation: rise 0.7s var(--ease) both; }
+.landing-hero .hero-grid > div:first-child > *:nth-child(2) { animation-delay: 0.08s; }
+.landing-hero .hero-grid > div:first-child > *:nth-child(3) { animation-delay: 0.16s; }
+.landing-hero .hero-grid > div:first-child > *:nth-child(4) { animation-delay: 0.24s; }
+.landing-hero .hero-grid > div:first-child > *:nth-child(5) { animation-delay: 0.32s; }
+.alert-mock { animation: floatY 6s ease-in-out infinite; }
+.float-card { animation: floatY 5s ease-in-out infinite; }
+.float-card + .float-card { animation-delay: -2.5s; }
+@keyframes floatY { 50% { transform: translateY(-8px); } }
+.btn-red, .big-cta { position: relative; overflow: hidden; }
+.btn-red::after, .big-cta::after { content: ''; position: absolute; top: 0; left: -60%; width: 40%; height: 100%; background: linear-gradient(110deg, transparent, rgba(255,255,255,0.28), transparent); transform: skewX(-20deg); transition: left 0.6s var(--ease); }
+.btn-red:hover::after, .big-cta:hover::after { left: 120%; }
+.role-card .ico, .campaign-card .big-ico { transition: transform 0.35s var(--ease); }
+.role-card:hover .ico { transform: rotate(-6deg) scale(1.08); }
+.campaign-card:hover .big-ico { transform: translateY(-6px) rotate(-8deg); }
+.urgent-hero { animation: urgentGlow 2.2s ease-in-out infinite; }
+@keyframes urgentGlow { 50% { box-shadow: 0 18px 50px rgba(215, 38, 46, 0.5); } }
+.tx-card { background: linear-gradient(160deg, #fff, #fdf3f3); border: 1px solid var(--line); border-radius: var(--radius-xl); padding: 18px 18px 6px; }
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; }
+  .tx-flow, .tx-ecg { stroke-dashoffset: 0; }
+  .tx-heart, .tx-heart-glow, .tx-drop { filter: none; opacity: 1; }
+  .hero-title em { color: var(--red); background: none; }
+}
+.auth-visual { margin-top: 22px; position: relative; z-index: 1; }
