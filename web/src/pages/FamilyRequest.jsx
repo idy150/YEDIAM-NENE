@@ -1,3 +1,4 @@
+import AuthShell from '../components/AuthShell.jsx';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Droplets, Siren, CheckCircle2 } from 'lucide-react';
@@ -52,20 +53,32 @@ export default function FamilyRequest() {
           <p className="muted mt">
             Paiement de <b>100 MRU</b> simulé — référence <b>{done.payment_reference}</b>.
             <br />
-            Votre demande sera diffusée aux donneurs après validation.
+            Votre demande sera diffusée aux donneurs compatibles après validation.
           </p>
-          <Link to="/" className="btn btn-red mt">Retour à l'accueil</Link>
+          {done.tracking_code && (
+            <div className="card mt" style={{ background: 'var(--paper)', boxShadow: 'none' }}>
+              <div className="muted" style={{ fontWeight: 700 }}>Votre code de suivi</div>
+              <div style={{ fontSize: 26, fontWeight: 900, letterSpacing: '0.04em', margin: '4px 0' }}>{done.tracking_code}</div>
+              <div className="muted">Conservez-le : il permet de suivre la mobilisation des donneurs sans compte.</div>
+            </div>
+          )}
+          {done.tracking_code && (
+            <Link to={`/suivi/${done.tracking_code}`} className="btn btn-red mt">Suivre ma demande</Link>
+          )}
+          <Link to="/" className="btn btn-outline mt">Retour à l'accueil</Link>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="panel" style={{ paddingTop: 30 }}>
-      <div className="brand" style={{ justifyContent: 'center', marginBottom: 20 }}>
-        <span className="brand-drop"><Droplets size={20} /></span>
-        <span>YEDIAM NENE<small>Besoin urgent</small></span>
-      </div>
+    <AuthShell
+      eyebrow="Urgence famille"
+      title="Un proche a besoin de sang ?"
+      lead="Remplissez l’essentiel : notre équipe valide la demande puis alerte les donneurs compatibles. Vous recevez un code pour suivre la mobilisation."
+      points={["Sans création de compte", "Donneurs compatibles alertés après validation", "Code de suivi pour voir les réponses"]}
+      tone="red"
+    >
 
       <form className="card" onSubmit={submit}>
         <h3 style={{ marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -134,6 +147,6 @@ export default function FamilyRequest() {
           Paiement simulé dans le prototype. La demande est validée avant diffusion.
         </p>
       </form>
-    </div>
+    </AuthShell>
   );
 }

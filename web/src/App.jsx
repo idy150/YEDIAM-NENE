@@ -1,47 +1,59 @@
+import { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './context/AuthContext.jsx';
 import { Spinner } from './components/ui.jsx';
-import { DonorLayout, AdminLayout } from './components/Layout.jsx';
+import { DonorLayout, AdminLayout, PublicLayout } from './components/Layout.jsx';
+const CampaignManager = lazy(() => import('./components/CampaignManager.jsx'));
+import { homeFor } from './constants.js';
+import SplashScreen from './components/anim/SplashScreen.jsx';
 
 // Pages publiques
-import Home from './pages/Home.jsx';
-import Login from './pages/Login.jsx';
-import RegisterDonor from './pages/RegisterDonor.jsx';
-import HospitalJoin from './pages/HospitalJoin.jsx';
-import FamilyRequest from './pages/FamilyRequest.jsx';
-import ForgotPassword from './pages/ForgotPassword.jsx';
+const Home = lazy(() => import('./pages/Home.jsx'));
+const Login = lazy(() => import('./pages/Login.jsx'));
+const RegisterDonor = lazy(() => import('./pages/RegisterDonor.jsx'));
+const HospitalJoin = lazy(() => import('./pages/HospitalJoin.jsx'));
+const FamilyRequest = lazy(() => import('./pages/FamilyRequest.jsx'));
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword.jsx'));
+const Campaigns = lazy(() => import('./pages/public/Campaigns.jsx'));
+const CampaignDetail = lazy(() => import('./pages/public/CampaignDetail.jsx'));
+const Support = lazy(() => import('./pages/public/Support.jsx'));
+const Receipt = lazy(() => import('./pages/public/Receipt.jsx'));
+const Transparency = lazy(() => import('./pages/public/Transparency.jsx'));
+const Track = lazy(() => import('./pages/public/Track.jsx'));
 
 // Super Admin
-import AdminDashboard from './pages/admin/Dashboard.jsx';
-import AdminHospitals from './pages/admin/Hospitals.jsx';
-import AdminDonors from './pages/admin/Donors.jsx';
-import AdminRequests from './pages/admin/Requests.jsx';
-import AdminPayments from './pages/admin/Payments.jsx';
-import AdminSubscriptions from './pages/admin/Subscriptions.jsx';
-import AdminLogs from './pages/admin/Logs.jsx';
+const AdminDashboard = lazy(() => import('./pages/admin/Dashboard.jsx'));
+const AdminHospitals = lazy(() => import('./pages/admin/Hospitals.jsx'));
+const AdminDonors = lazy(() => import('./pages/admin/Donors.jsx'));
+const AdminRequests = lazy(() => import('./pages/admin/Requests.jsx'));
+const AdminPayments = lazy(() => import('./pages/admin/Payments.jsx'));
+const AdminSubscriptions = lazy(() => import('./pages/admin/Subscriptions.jsx'));
+const AdminLogs = lazy(() => import('./pages/admin/Logs.jsx'));
+const AdminFinances = lazy(() => import('./pages/admin/Finances.jsx'));
 
 // Hôpital
-import HospDashboard from './pages/hospital/Dashboard.jsx';
-import HospNewRequest from './pages/hospital/NewRequest.jsx';
-import HospRequests from './pages/hospital/Requests.jsx';
-import HospResponses from './pages/hospital/Responses.jsx';
-import HospBloodBanks from './pages/hospital/BloodBanks.jsx';
-import HospUsers from './pages/hospital/Users.jsx';
-import HospHistory from './pages/hospital/History.jsx';
-import HospSubscription from './pages/hospital/Subscription.jsx';
-import HospProfile from './pages/hospital/Profile.jsx';
+const HospDashboard = lazy(() => import('./pages/hospital/Dashboard.jsx'));
+const HospNewRequest = lazy(() => import('./pages/hospital/NewRequest.jsx'));
+const HospRequests = lazy(() => import('./pages/hospital/Requests.jsx'));
+const HospResponses = lazy(() => import('./pages/hospital/Responses.jsx'));
+const HospBloodBanks = lazy(() => import('./pages/hospital/BloodBanks.jsx'));
+const HospUsers = lazy(() => import('./pages/hospital/Users.jsx'));
+const HospHistory = lazy(() => import('./pages/hospital/History.jsx'));
+const HospSubscription = lazy(() => import('./pages/hospital/Subscription.jsx'));
+const HospProfile = lazy(() => import('./pages/hospital/Profile.jsx'));
 
 // Donneur
-import DonorDashboard from './pages/donor/Dashboard.jsx';
-import DonorUrgences from './pages/donor/Urgences.jsx';
-import DonorHistory from './pages/donor/History.jsx';
-import DonorProfile from './pages/donor/Profile.jsx';
+const DonorDashboard = lazy(() => import('./pages/donor/Dashboard.jsx'));
+const DonorUrgences = lazy(() => import('./pages/donor/Urgences.jsx'));
+const DonorHistory = lazy(() => import('./pages/donor/History.jsx'));
+const DonorProfile = lazy(() => import('./pages/donor/Profile.jsx'));
+const DonorCampaigns = lazy(() => import('./pages/donor/Campaigns.jsx'));
 
 // Banque de sang
-import BankDashboard from './pages/bloodbank/Dashboard.jsx';
-import BankMovements from './pages/bloodbank/Movements.jsx';
-import BankRequests from './pages/bloodbank/Requests.jsx';
-import BankProfile from './pages/bloodbank/Profile.jsx';
+const BankDashboard = lazy(() => import('./pages/bloodbank/Dashboard.jsx'));
+const BankMovements = lazy(() => import('./pages/bloodbank/Movements.jsx'));
+const BankRequests = lazy(() => import('./pages/bloodbank/Requests.jsx'));
+const BankProfile = lazy(() => import('./pages/bloodbank/Profile.jsx'));
 
 function RequireRole({ role, children }) {
   const { user, loading } = useAuth();
@@ -51,8 +63,6 @@ function RequireRole({ role, children }) {
   return children;
 }
 
-const homeFor = (role) =>
-  ({ super_admin: '/admin', hospital_admin: '/hopital', donor: '/donneur', blood_bank_admin: '/banque' }[role] || '/');
 
 export default function App() {
   const { user, loading } = useAuth();
@@ -60,19 +70,32 @@ export default function App() {
   if (loading) return <Spinner />;
 
   return (
+    <>
+    <SplashScreen />
+    <Suspense fallback={<Spinner />}>
     <Routes>
-      {/* Publiques */}
-      <Route path="/" element={<Home />} />
-      <Route path="/login" element={<Login />} />
-      <Route path="/inscription" element={<RegisterDonor />} />
-      <Route path="/adhesion-hopital" element={<HospitalJoin />} />
-      <Route path="/besoin-urgent" element={<FamilyRequest />} />
-      <Route path="/mot-de-passe-oublie" element={<ForgotPassword />} />
+      {/* Site public */}
+      <Route element={<PublicLayout />}>
+        <Route path="/" element={<Home />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/inscription" element={<RegisterDonor />} />
+        <Route path="/adhesion-hopital" element={<HospitalJoin />} />
+        <Route path="/besoin-urgent" element={<FamilyRequest />} />
+        <Route path="/mot-de-passe-oublie" element={<ForgotPassword />} />
+        <Route path="/campagnes" element={<Campaigns />} />
+        <Route path="/campagnes/:id" element={<CampaignDetail />} />
+        <Route path="/soutenir" element={<Support />} />
+        <Route path="/recu/:reference" element={<Receipt />} />
+        <Route path="/transparence" element={<Transparency />} />
+        <Route path="/suivi" element={<Track />} />
+        <Route path="/suivi/:code" element={<Track />} />
+      </Route>
 
       {/* Donneur — navigation basse mobile */}
       <Route path="/donneur" element={<RequireRole role="donor"><DonorLayout /></RequireRole>}>
         <Route index element={<DonorDashboard />} />
         <Route path="urgences" element={<DonorUrgences />} />
+        <Route path="campagnes" element={<DonorCampaigns />} />
         <Route path="historique" element={<DonorHistory />} />
         <Route path="profil" element={<DonorProfile />} />
       </Route>
@@ -86,6 +109,8 @@ export default function App() {
         <Route path="paiements" element={<AdminPayments />} />
         <Route path="abonnements" element={<AdminSubscriptions />} />
         <Route path="activite" element={<AdminLogs />} />
+        <Route path="campagnes" element={<CampaignManager subtitle="Toutes les campagnes du réseau national" />} />
+        <Route path="finances" element={<AdminFinances />} />
       </Route>
 
       {/* Hôpital */}
@@ -95,6 +120,7 @@ export default function App() {
         <Route path="demandes" element={<HospRequests />} />
         <Route path="reponses" element={<HospResponses />} />
         <Route path="banques" element={<HospBloodBanks />} />
+        <Route path="campagnes" element={<CampaignManager subtitle="Mobilisez les donneurs autour de votre établissement" />} />
         <Route path="utilisateurs" element={<HospUsers />} />
         <Route path="historique" element={<HospHistory />} />
         <Route path="abonnement" element={<HospSubscription />} />
@@ -105,6 +131,7 @@ export default function App() {
       <Route path="/banque" element={<RequireRole role="blood_bank_admin"><AdminLayout /></RequireRole>}>
         <Route index element={<BankDashboard />} />
         <Route path="mouvements" element={<BankMovements />} />
+        <Route path="campagnes" element={<CampaignManager subtitle="Collectes organisées par votre banque de sang" />} />
         <Route path="demandes" element={<BankRequests />} />
         <Route path="profil" element={<BankProfile />} />
       </Route>
@@ -112,5 +139,7 @@ export default function App() {
       {/* Déjà connecté → redirection vers son espace */}
       <Route path="*" element={user ? <Navigate to={homeFor(user.role)} replace /> : <Navigate to="/" replace />} />
     </Routes>
+    </Suspense>
+    </>
   );
 }
