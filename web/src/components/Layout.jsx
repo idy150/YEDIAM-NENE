@@ -160,6 +160,7 @@ export function PublicLayout() {
               <Link to="/transparence">Transparence des fonds</Link>
               <Link to="/suivi">Suivre une demande</Link>
               <Link to="/transparence">Charte : le sang reste gratuit</Link>
+              <a href="/?intro=1">Revoir l’animation d’ouverture</a>
             </div>
           </div>
           <div className="legal">

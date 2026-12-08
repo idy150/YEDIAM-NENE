@@ -11,6 +11,9 @@ const SCENE_2 = 2900; // donneur → patient
 export default function SplashScreen() {
   const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const [phase, setPhase] = useState(() => {
+    // ?intro dans l'URL force l'animation (lien « Revoir l'animation »)
+    const forced = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('intro');
+    if (forced) return 'bag';
     try { return sessionStorage.getItem(KEY) || reduce ? 'done' : 'bag'; } catch { return 'bag'; }
   });
 
