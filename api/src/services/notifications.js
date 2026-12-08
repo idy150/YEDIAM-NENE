@@ -1,6 +1,7 @@
 import { query } from '../db.js';
 import { POSITIVE_TARGET, COMPATIBLE_DONORS, DONATION_INTERVAL_DAYS } from '../config.js';
 import { logActivity } from '../middleware/auth.js';
+import { scheduleAlerts } from './alerts/index.js';
 
 // Sélectionne les donneurs compatibles :
 //  - groupe compatible (globules rouges), le groupe identique en priorité ;
@@ -30,20 +31,22 @@ export async function notifyMatchingDonors(requestId) {
   if (!request) return { notified: 0 };
 
   const donors = await findMatchingDonors(request);
-  let notified = 0;
+  const newIds = [];
   for (const donor of donors) {
     const existing = await query(
       'SELECT 1 FROM notifications WHERE donor_id = $1 AND request_id = $2',
       [donor.id, requestId]
     );
     if (existing.rowCount > 0) continue;
-    await query(
-      'INSERT INTO notifications (donor_id, request_id, type) VALUES ($1, $2, $3)',
+    const { rows } = await query(
+      'INSERT INTO notifications (donor_id, request_id, type) VALUES ($1, $2, $3) RETURNING id',
       [donor.id, requestId, 'urgent']
     );
-    notified += 1;
+    newIds.push(rows[0].id);
   }
-  return { notified, totalTargeted: donors.length };
+  // Envoi réel (push / SMS / WhatsApp) en arrière-plan
+  scheduleAlerts(newIds);
+  return { notified: newIds.length, totalTargeted: donors.length };
 }
 
 export const countPositive = async (requestId) => {
@@ -84,7 +87,7 @@ export async function relaunchRequest(requestId) {
   if (!request || !['active', 'five_reached'].includes(request.status)) return { relaunched: 0 };
 
   const donors = await findMatchingDonors(request);
-  let relaunched = 0;
+  const ids = [];
   for (const donor of donors) {
     const responded = await query(
       'SELECT 1 FROM notifications WHERE donor_id = $1 AND request_id = $2 AND status = $3',
@@ -97,19 +100,21 @@ export async function relaunchRequest(requestId) {
     );
     if (exists.rowCount > 0) {
       // relance : on met à jour la date d'envoi
-      await query(
-        'UPDATE notifications SET sent_at = now() WHERE donor_id = $1 AND request_id = $2',
+      const { rows: upd } = await query(
+        'UPDATE notifications SET sent_at = now() WHERE donor_id = $1 AND request_id = $2 RETURNING id',
         [donor.id, requestId]
       );
+      ids.push(...upd.map((r) => r.id));
     } else {
-      await query(
-        'INSERT INTO notifications (donor_id, request_id, type) VALUES ($1, $2, $3)',
+      const { rows: ins } = await query(
+        'INSERT INTO notifications (donor_id, request_id, type) VALUES ($1, $2, $3) RETURNING id',
         [donor.id, requestId, 'relaunch']
       );
+      ids.push(ins[0].id);
     }
-    relaunched += 1;
   }
-  return { relaunched };
+  scheduleAlerts(ids, { relaunch: true });
+  return { relaunched: ids.length };
 }
 
 export const URGENCY_LABELS = {

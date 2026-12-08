@@ -3,10 +3,11 @@ import { Link, NavLink, Outlet, useNavigate, useLocation } from 'react-router-do
 import {
   Droplets, Menu, X, LogOut, LayoutDashboard, Hospital, Users, Inbox, CreditCard, KeyRound,
   ScrollText, Megaphone, Wallet, PlusCircle, MessageSquare, Landmark, History, Settings,
-  Warehouse, ArrowLeftRight, Home, Siren, User, HandHeart, Search,
+  Warehouse, ArrowLeftRight, Home, Siren, User, HandHeart, Search, BellRing,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { ROLE_LABELS, homeFor } from '../constants.js';
+import { useDonorAlerts, AlertBanner } from './AlertWatcher.jsx';
 
 const I = 18;
 
@@ -32,6 +33,7 @@ const navByRole = {
     { to: '/admin/paiements', label: 'Paiements', icon: <CreditCard size={I} /> },
     { to: '/admin/abonnements', label: 'Abonnements', icon: <KeyRound size={I} /> },
     { section: 'Système' },
+    { to: '/admin/alertes', label: 'Alertes donneurs', icon: <BellRing size={I} /> },
     { to: '/admin/activite', label: 'Journal d’activité', icon: <ScrollText size={I} /> },
   ],
   hospital_admin: [
@@ -165,7 +167,7 @@ export function PublicLayout() {
           </div>
           <div className="legal">
             <span>© {new Date().getFullYear()} YEDIAM NENE · Un geste simple. Une vie sauvée.</span>
-            <span>Prototype — paiements et notifications simulés.</span>
+            <span>Prototype — paiements simulés ; alertes réelles dès que FCM / Twilio sont configurés.</span>
           </div>
         </div>
       </footer>
@@ -180,6 +182,7 @@ export function DonorLayout() {
   const { logout } = useAuth();
   const navigate = useNavigate();
   const nav = navByRole.donor;
+  const alerts = useDonorAlerts();
 
   const handleLogout = () => { logout(); navigate('/'); };
 
@@ -192,14 +195,16 @@ export function DonorLayout() {
           <button onClick={handleLogout} className="icon-btn" aria-label="Déconnexion"><LogOut size={18} /></button>
         </div>
       </header>
+      <AlertBanner alert={alerts.fresh} onClose={alerts.dismiss} />
       <main className="panel">
-        <Outlet />
+        <Outlet context={{ alertKey: alerts.fresh ? `${alerts.fresh.notification_id}:${alerts.fresh.sent_at}` : null, refreshAlerts: alerts.refresh }} />
       </main>
       <nav className="bottom-nav" aria-label="Navigation donneur">
         {nav.map((n) => (
-          <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => (isActive ? 'active' : '')}>
+          <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => (isActive ? 'active' : '')} style={{ position: 'relative' }}>
             {n.icon}
             {n.label}
+            {n.to === '/donneur/urgences' && alerts.active > 0 && <span className="dot" aria-label={`${alerts.active} urgence(s) en attente`} />}
           </NavLink>
         ))}
       </nav>

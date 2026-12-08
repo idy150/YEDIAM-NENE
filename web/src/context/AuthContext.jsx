@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { api, getToken, setToken, clearToken } from '../api.js';
+import { forgetDevice } from '../push.js';
 
 const AuthContext = createContext(null);
 
@@ -45,6 +46,8 @@ export function AuthProvider({ children }) {
   };
 
   const logout = () => {
+    // Désabonne cet appareil des alertes push (la requête part avant l'effacement du jeton)
+    forgetDevice();
     clearToken();
     setUser(null);
     setProfile(null);

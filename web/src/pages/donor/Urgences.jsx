@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
+import { useOutletContext } from 'react-router-dom';
 import { Siren, Truck, Phone } from 'lucide-react';
 import { api } from '../../api.js';
 import { Spinner, EmptyState, UrgencyBadge, BloodBadge, Modal, StatusBadge, fmtDateTime, fmtMoney, Alert } from '../../components/ui.jsx';
 import { TRANSPORT_STATUS } from '../../constants.js';
 
 export default function DonorUrgences() {
+  const { alertKey, refreshAlerts } = useOutletContext() || {};
   const [items, setItems] = useState(null);
   const [busyId, setBusyId] = useState(null);
   const [flash, setFlash] = useState('');
@@ -28,7 +30,8 @@ export default function DonorUrgences() {
       load();
     } catch (err) { setTrError(err.message); }
   };
-  useEffect(() => { load(); }, []);
+  // Rechargement automatique quand une nouvelle alerte arrive en direct
+  useEffect(() => { load(); }, [alertKey]);
 
   const respond = async (id, response) => {
     setBusyId(id);
@@ -36,6 +39,7 @@ export default function DonorUrgences() {
       const res = await api(`/donor/notifications/${id}/respond`, { method: 'POST', body: { response } });
       setFlash({ type: 'success', text: res.message });
       load();
+      refreshAlerts?.();
     } catch (err) {
       setFlash({ type: 'error', text: err.message });
       load();

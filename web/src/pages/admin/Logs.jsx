@@ -30,6 +30,7 @@ const ACTION_LABELS = {
   blood_bank_responded: 'Banque de sang a répondu',
   blood_bank_profile_updated: 'Profil banque modifié',
   family_request_created: 'Demande famille créée',
+  donor_alerts_updated: 'Préférences d’alerte modifiées',
 };
 
 export default function AdminLogs() {

@@ -3,6 +3,7 @@ import { api } from '../../api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { Spinner, Alert } from '../../components/ui.jsx';
 import { WILAYAS } from '../../constants.js';
+import AlertSettings from '../../components/AlertSettings.jsx';
 
 export default function DonorProfile() {
   const { reload } = useAuth();
@@ -39,6 +40,7 @@ export default function DonorProfile() {
   return (
     <>
       <div className="page-head"><h1>Mon profil</h1></div>
+      <AlertSettings />
       {msg && <Alert type="success">{msg}</Alert>}
       <form className="card" onSubmit={save}>
         <div className="field">
