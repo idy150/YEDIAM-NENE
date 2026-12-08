@@ -25,7 +25,7 @@ async function main() {
 
   // 2. Nettoyage (ordre inverse des dépendances)
   await pool.query(`
-    TRUNCATE fund_expenses, transport_requests, contributions, campaign_participants, campaigns,
+    TRUNCATE alert_deliveries, push_subscriptions, fund_expenses, transport_requests, contributions, campaign_participants, campaigns,
              activity_logs, stock_movements, blood_bank_responses, donations,
              notifications, blood_requests, subscriptions, payments, blood_stocks,
              blood_banks, donors, hospitals, users RESTART IDENTITY CASCADE

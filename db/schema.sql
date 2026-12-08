@@ -303,4 +303,38 @@ CREATE INDEX IF NOT EXISTS idx_transport_status        ON transport_requests (st
 DROP TRIGGER IF EXISTS trg_campaigns_updated ON campaigns;
 CREATE TRIGGER trg_campaigns_updated BEFORE UPDATE ON campaigns FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
+-- ---------------------------------------------------------------------------
+-- Alertes en temps réel (push FCM + repli SMS / WhatsApp)
+-- ---------------------------------------------------------------------------
+
+-- Préférences d'alerte du donneur
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS sms_alerts      BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS whatsapp_alerts BOOLEAN NOT NULL DEFAULT FALSE;
+
+-- Appareils abonnés aux notifications push (un donneur peut en avoir plusieurs)
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+  id           SERIAL PRIMARY KEY,
+  donor_id     INT NOT NULL REFERENCES donors(id) ON DELETE CASCADE,
+  provider     TEXT NOT NULL DEFAULT 'fcm' CHECK (provider IN ('fcm')),
+  token        TEXT NOT NULL UNIQUE,
+  user_agent   TEXT,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_seen_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Journal d'envoi : une ligne par canal tenté pour chaque alerte
+CREATE TABLE IF NOT EXISTS alert_deliveries (
+  id              SERIAL PRIMARY KEY,
+  notification_id INT NOT NULL REFERENCES notifications(id) ON DELETE CASCADE,
+  channel         TEXT NOT NULL CHECK (channel IN ('push', 'sms', 'whatsapp')),
+  status          TEXT NOT NULL CHECK (status IN ('sent', 'failed', 'simulated')),
+  provider        TEXT,
+  detail          TEXT,
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_push_subscriptions_donor    ON push_subscriptions (donor_id);
+CREATE INDEX IF NOT EXISTS idx_alert_deliveries_notif      ON alert_deliveries (notification_id);
+CREATE INDEX IF NOT EXISTS idx_alert_deliveries_created_at ON alert_deliveries (created_at);
+
 COMMIT;

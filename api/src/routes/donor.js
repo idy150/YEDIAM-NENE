@@ -3,6 +3,7 @@ import { query } from '../db.js';
 import { requireAuth, requireRole, logActivity } from '../middleware/auth.js';
 import { asyncHandler, ApiError } from '../utils/http.js';
 import { checkTargetReached } from '../services/notifications.js';
+import { providersStatus, sendTestPush } from '../services/alerts/index.js';
 import { POSITIVE_TARGET, DONATION_INTERVAL_DAYS, TRANSPORT_SUPPORT_MAX } from '../config.js';
 
 const router = Router();
@@ -193,6 +194,98 @@ router.put(
     );
     await logActivity(req.user.id, 'donor_profile_updated', 'donor', donor.id);
     res.json(rows[0]);
+  })
+);
+
+// ---------------------------------------------------------------------------
+// Alertes en temps réel : préférences et appareils abonnés aux notifications
+// ---------------------------------------------------------------------------
+router.get(
+  '/alerts',
+  asyncHandler(async (req, res) => {
+    const donor = await getOwnDonor(req.user.id);
+    if (!donor) throw new ApiError(404, 'Profil donneur introuvable');
+    const { rows } = await query(
+      'SELECT COUNT(*)::int AS n FROM push_subscriptions WHERE donor_id = $1',
+      [donor.id]
+    );
+    const status = providersStatus();
+    res.json({
+      sms_alerts: donor.sms_alerts,
+      whatsapp_alerts: donor.whatsapp_alerts,
+      has_phone: Boolean(donor.telephone),
+      devices: rows[0].n,
+      channels: { push: status.push.enabled, sms: status.sms.enabled, whatsapp: status.whatsapp.enabled },
+    });
+  })
+);
+
+router.put(
+  '/alerts',
+  asyncHandler(async (req, res) => {
+    const donor = await getOwnDonor(req.user.id);
+    if (!donor) throw new ApiError(404, 'Profil donneur introuvable');
+    const bool = (v) => (typeof v === 'boolean' ? v : null);
+    const { rows } = await query(
+      `UPDATE donors SET sms_alerts = COALESCE($1, sms_alerts), whatsapp_alerts = COALESCE($2, whatsapp_alerts)
+       WHERE id = $3 RETURNING sms_alerts, whatsapp_alerts`,
+      [bool(req.body.sms_alerts), bool(req.body.whatsapp_alerts), donor.id]
+    );
+    await logActivity(req.user.id, 'donor_alerts_updated', 'donor', donor.id);
+    res.json(rows[0]);
+  })
+);
+
+// Enregistre (ou rafraîchit) le jeton FCM de l'appareil courant
+router.post(
+  '/push/subscribe',
+  asyncHandler(async (req, res) => {
+    const donor = await getOwnDonor(req.user.id);
+    if (!donor) throw new ApiError(404, 'Profil donneur introuvable');
+    const token = typeof req.body.token === 'string' ? req.body.token.trim() : '';
+    if (!token || token.length > 4096) throw new ApiError(400, 'Jeton de notification invalide');
+    const userAgent = String(req.headers['user-agent'] || '').slice(0, 300);
+    // Un jeton appartient à un seul appareil : s'il change de compte, on le réattribue
+    await query(
+      `INSERT INTO push_subscriptions (donor_id, token, user_agent) VALUES ($1, $2, $3)
+       ON CONFLICT (token) DO UPDATE SET donor_id = EXCLUDED.donor_id, user_agent = EXCLUDED.user_agent, last_seen_at = now()`,
+      [donor.id, token, userAgent]
+    );
+    // Limite raisonnable d'appareils par donneur : on garde les 5 plus récents
+    await query(
+      `DELETE FROM push_subscriptions WHERE donor_id = $1 AND id NOT IN (
+         SELECT id FROM push_subscriptions WHERE donor_id = $1 ORDER BY last_seen_at DESC LIMIT 5)`,
+      [donor.id]
+    );
+    res.status(201).json({ message: 'Notifications activées sur cet appareil' });
+  })
+);
+
+router.post(
+  '/push/unsubscribe',
+  asyncHandler(async (req, res) => {
+    const donor = await getOwnDonor(req.user.id);
+    if (!donor) throw new ApiError(404, 'Profil donneur introuvable');
+    await query('DELETE FROM push_subscriptions WHERE donor_id = $1 AND token = $2', [donor.id, String(req.body.token || '')]);
+    res.json({ message: 'Notifications désactivées sur cet appareil' });
+  })
+);
+
+router.post(
+  '/push/test',
+  asyncHandler(async (req, res) => {
+    const donor = await getOwnDonor(req.user.id);
+    if (!donor) throw new ApiError(404, 'Profil donneur introuvable');
+    const r = await sendTestPush(donor.id);
+    if (!r.ok) {
+      const msg = {
+        not_configured: 'Les notifications push ne sont pas encore configurées sur le serveur',
+        no_device: 'Aucun appareil enregistré : activez d’abord les notifications',
+        send_failed: 'La notification de test n’a pas pu être remise',
+      }[r.reason];
+      throw new ApiError(400, msg);
+    }
+    res.json({ message: `Notification de test envoyée sur ${r.sent} appareil(s)` });
   })
 );
 

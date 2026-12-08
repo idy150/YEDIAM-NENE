@@ -29,6 +29,7 @@ const AdminRequests = lazy(() => import('./pages/admin/Requests.jsx'));
 const AdminPayments = lazy(() => import('./pages/admin/Payments.jsx'));
 const AdminSubscriptions = lazy(() => import('./pages/admin/Subscriptions.jsx'));
 const AdminLogs = lazy(() => import('./pages/admin/Logs.jsx'));
+const AdminAlerts = lazy(() => import('./pages/admin/Alerts.jsx'));
 const AdminFinances = lazy(() => import('./pages/admin/Finances.jsx'));
 
 // Hôpital
@@ -109,6 +110,7 @@ export default function App() {
         <Route path="paiements" element={<AdminPayments />} />
         <Route path="abonnements" element={<AdminSubscriptions />} />
         <Route path="activite" element={<AdminLogs />} />
+        <Route path="alertes" element={<AdminAlerts />} />
         <Route path="campagnes" element={<CampaignManager subtitle="Toutes les campagnes du réseau national" />} />
         <Route path="finances" element={<AdminFinances />} />
       </Route>

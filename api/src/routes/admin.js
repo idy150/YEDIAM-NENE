@@ -5,6 +5,7 @@ import { requireAuth, requireRole, logActivity } from '../middleware/auth.js';
 import { asyncHandler, ApiError } from '../utils/http.js';
 import { PRICES, BLOOD_GROUPS } from '../config.js';
 import { notifyMatchingDonors, checkTargetReached, relaunchRequest } from '../services/notifications.js';
+import { providersStatus } from '../services/alerts/index.js';
 
 const router = Router();
 router.use(requireAuth, requireRole('super_admin'));
@@ -249,6 +250,32 @@ router.get(
     sql += ' ORDER BY r.created_at DESC LIMIT 300';
     const { rows } = await query(sql, params);
     res.json(rows);
+  })
+);
+
+// État des canaux d'alerte et statistiques d'envoi (7 derniers jours)
+router.get(
+  '/alerts',
+  asyncHandler(async (req, res) => {
+    const [stats, devices, recent] = await Promise.all([
+      query(
+        `SELECT channel, status, COUNT(*)::int AS n FROM alert_deliveries
+         WHERE created_at > now() - interval '7 days' GROUP BY channel, status`
+      ),
+      query(
+        `SELECT COUNT(*)::int AS devices, COUNT(DISTINCT donor_id)::int AS donors FROM push_subscriptions`
+      ),
+      query(
+        `SELECT ad.id, ad.channel, ad.status, ad.provider, ad.detail, ad.created_at,
+                d.nom AS donor_name, r.id AS request_id, r.blood_group
+         FROM alert_deliveries ad
+         JOIN notifications n ON n.id = ad.notification_id
+         JOIN donors d ON d.id = n.donor_id
+         JOIN blood_requests r ON r.id = n.request_id
+         ORDER BY ad.created_at DESC, ad.id DESC LIMIT 30`
+      ),
+    ]);
+    res.json({ providers: providersStatus(), stats: stats.rows, subscriptions: devices.rows[0], recent: recent.rows });
   })
 );
 

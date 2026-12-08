@@ -8,6 +8,28 @@ export const config = {
   jwtSecret: process.env.JWT_SECRET || 'yediam-nene-dev-secret',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:5173',
+  // URL publique de l'application web (liens dans les SMS / notifications)
+  appUrl: (process.env.APP_URL || process.env.CORS_ORIGIN || 'http://localhost:5173').replace(/\/$/, ''),
+};
+
+// Alertes en temps réel. Chaque canal ne s'active que si ses identifiants sont
+// fournis ; sinon l'envoi est simulé (journalisé) et l'alerte reste visible
+// dans l'application (onglet Urgences + rafraîchissement automatique).
+export const alertsConfig = {
+  fcm: {
+    // Compte de service Firebase : JSON brut ou encodé en base64
+    serviceAccount: process.env.FIREBASE_SERVICE_ACCOUNT || '',
+  },
+  twilio: {
+    accountSid: process.env.TWILIO_ACCOUNT_SID || '',
+    authToken: process.env.TWILIO_AUTH_TOKEN || '',
+    smsFrom: process.env.TWILIO_SMS_FROM || '', // numéro ou Messaging Service SID (MG…)
+    whatsappFrom: process.env.TWILIO_WHATSAPP_FROM || '', // ex. +14155238886
+  },
+  // Pendant les tests : redirige TOUS les SMS / WhatsApp vers ce numéro
+  testPhone: process.env.ALERT_TEST_PHONE || '',
+  // Indicatif par défaut pour les numéros saisis sans indicatif (Mauritanie)
+  defaultCountryCode: process.env.ALERT_DEFAULT_COUNTRY_CODE || '222',
 };
 
 export const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];

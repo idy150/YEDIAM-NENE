@@ -137,20 +137,56 @@ Formulaire court « Besoin urgent pour un proche » (100 MRU, **paiement simulé
 
 1. Un hôpital (ou le Super Admin) crée une demande.
 2. Le système sélectionne les donneurs **compatibles** (même groupe sanguin, disponibles, comptes actifs — priorité à la même wilaya) et crée les notifications.
-3. Chaque donneur reçoit l'alerte : 🔴 URGENCE — « Pouvez-vous donner votre sang ? » avec les deux boutons.
+3. Chaque donneur reçoit l'alerte : 🔴 URGENCE — « Pouvez-vous donner votre sang ? » avec les deux boutons (push, SMS, WhatsApp — voir ci-dessous).
 4. Les réponses remontent à l'hôpital en temps réel ; **à 5 réponses positives, la campagne s'arrête automatiquement** (`five_reached`).
 5. L'hôpital ou le Super Admin peut arrêter manuellement, relancer les donneurs non répondants, ou clôturer la demande.
+
+## 📣 Alertes en temps réel
+
+Quand une demande est diffusée (ou relancée), chaque donneur compatible est prévenu sur ses canaux :
+
+| Ordre | Canal | Quand |
+|---|---|---|
+| 1 | **Notification push** (Firebase Cloud Messaging) | Sur chaque appareil où le donneur a activé les notifications (Profil → Alertes d'urgence), même application fermée. |
+| 2 | **SMS** (Twilio) | Si aucun push n'a été remis, et **toujours** pour une urgence immédiate. Désactivable par le donneur. |
+| 3 | **WhatsApp** (Twilio) | En plus, si le donneur l'a activé. |
+| — | **Dans l'application** | Toujours : bannière en direct + pastille sur « Urgences » (vérification toutes les 30 s quand l'app est ouverte). |
+
+**Sans clé, tout fonctionne quand même** : les canaux non configurés sont *simulés* (rien ne part, la tentative est journalisée) et les donneurs voient les urgences dans l'application. Le Super Admin suit l'état des canaux et chaque envoi dans **Système → Alertes donneurs**.
+
+Les messages ne contiennent aucune donnée de santé du patient : seulement le groupe sanguin, le lieu et le niveau d'urgence.
+
+### Configuration
+
+**Firebase (push)** — gratuit, https://console.firebase.google.com
+1. Créer un projet, puis ajouter une **application Web**.
+2. `web/.env` : copier `web/.env.example` et renseigner `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID` (Paramètres du projet → Général) et `VITE_FIREBASE_VAPID_KEY` (Cloud Messaging → Certificats Web Push → Générer une paire de clés).
+3. `api/.env` : `FIREBASE_SERVICE_ACCOUNT` = contenu du JSON téléchargé dans Paramètres → Comptes de service → « Générer une nouvelle clé privée » (brut ou en base64 : `base64 -w0 cle.json`).
+
+> Sur iPhone, le push ne fonctionne qu'avec iOS 16.4+ et l'application **ajoutée à l'écran d'accueil**. Le site doit être servi en HTTPS (ou `localhost`).
+
+**Twilio (SMS / WhatsApp)** — https://console.twilio.com (payant à l'usage)
+- `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`
+- `TWILIO_SMS_FROM` : numéro Twilio ou Messaging Service SID (`MG…`). Vérifier que l'envoi vers la Mauritanie (+222) est autorisé dans *Messaging → Geo permissions*.
+- `TWILIO_WHATSAPP_FROM` : sandbox (`+14155238886`, chaque testeur doit d'abord envoyer le code « join … ») puis un expéditeur WhatsApp Business validé par Meta pour la production.
+
+**Pendant les tests**, définir `ALERT_TEST_PHONE=+222XXXXXXXX` : tous les SMS/WhatsApp partent vers ce numéro. ⚠️ Les numéros des donneurs de démonstration ont un format réel : ne jamais brancher Twilio sur la base de démo sans `ALERT_TEST_PHONE`.
+
+`APP_URL` (API) doit pointer vers l'URL publique du site : c'est le lien envoyé dans les SMS.
 
 ## 🔒 Sécurité (MVP)
 
 - Mots de passe hashés (bcrypt), JWT avec expiration, contrôle des rôles sur chaque route.
 - Séparation des données entre hôpitaux (requêtes scopées par `hospital_id`).
 - Journalisation des actions importantes (`activity_logs`).
-- **Prototype** : paiements et notifications simulés. Pour une mise en production réelle, il faudra traiter confidentialité médicale, autorisations institutionnelles, intégration des banques de sang et moyens de paiement (cf. cahier des charges §47).
+- **Prototype** : paiements simulés ; alertes simulées tant que Firebase / Twilio ne sont pas configurés. Pour une mise en production réelle, il faudra traiter confidentialité médicale, autorisations institutionnelles, intégration des banques de sang et moyens de paiement (cf. cahier des charges §47).
 
 ## 🧪 Tests
 
 ```bash
+# Tests unitaires de l'API (logique d'envoi des alertes, sans réseau ni base)
+npm --prefix api test
+
 # Test de fumée navigateur (Chrome headless) : rendu de chaque rôle + pages publiques
 node scripts/smoke.mjs
 # Linux/macOS : CHROME_PATH=/usr/bin/google-chrome node scripts/smoke.mjs
@@ -160,7 +196,7 @@ L'API et le web doivent tourner (`npm run api:dev` + `npm run web:dev`).
 
 ## 🗺️ Prochaines phases
 
-- **Phase 2 — MVP réel** : notifications push (FCM), emails transactionnels, paiements réels.
+- **Phase 2 — MVP réel** : ~~notifications push (FCM) + SMS/WhatsApp~~ ✅, emails transactionnels, paiements réels.
 - **Phase 3 — Pilote** : une banque de sang + quelques hôpitaux + un groupe limité de donneurs.
 - **Phase 4 — Déploiement** : extension géographique, hébergement (Vercel + Render/Railway).
 - **Phase 5 — National** : partenariat Ministère de la Santé, intégration des établissements.
